@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Métricas iGaming</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 - Fundo escuro */
+            color: #f1f5f9;
+        }
+        
+        /* Estilo para inputs numéricos (remove setas) */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        
+        /* Transições suaves */
+        .input-field {
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .calc-card {
+            background: linear-gradient(145deg, #1e293b, #172033);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+
+        .result-box {
+            transition: all 0.5s ease-out;
+            opacity: 0;
+            transform: translateY(10px);
+            display: none;
+        }
+        
+        .result-box.show {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+
+        /* Classe de erro */
+        .input-error {
+            border-color: #ef4444 !important; /* Red 500 */
+            background-color: rgba(239, 68, 68, 0.05);
+        }
+
+        .error-msg {
+            display: none;
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        .input-error + .error-msg {
+            display: block;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center justify-center">
+
+    <div class="max-w-4xl w-full space-y-8">
+        
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2 tracking-tight">iGaming Calculator</h1>
+            <p class="text-slate-400">Ferramenta de cálculo para afiliados e operadores</p>
+        </header>
+
+        <!-- Sessão 01: Comissão Revenue Share -->
+        <section class="calc-card rounded-2xl p-6 md:p-8 border border-slate-700">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-2 h-8 bg-cyan-500 rounded-full"></div>
+                <h2 class="text-xl md:text-2xl font-semibold text-white">01. Comissão Revenue Share</h2>
+            </div>
+
+            <form id="form-revshare" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Inputs -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">Contrato Rev Share (%)</label>
+                    <input type="number" id="rs-percent" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 placeholder-slate-500" placeholder="Ex: 50">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">Admin Fee (%)</label>
+                    <input type="number" id="rs-admin-fee" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 placeholder-slate-500" placeholder="Ex: 25">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">GGR All Cohort ($/R$)</label>
+                    <input type="number" id="rs-ggr" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 placeholder-slate-500" placeholder="Ex: 10000">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <!-- Botão e Resultado -->
+                <div class="md:col-span-3 flex flex-col items-end mt-4">
+                    <button type="button" onclick="calculateRevShare()" class="w-full md:w-auto bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg shadow-cyan-900/50">
+                        Calcular Comissão
+                    </button>
+                    
+                    <div id="result-revshare" class="result-box w-full mt-6 p-4 bg-slate-900/50 border border-slate-700 rounded-lg text-center md:text-right">
+                        <p class="text-slate-400 text-sm mb-1">Resultado da Comissão</p>
+                        <span id="val-revshare" class="text-3xl font-bold text-emerald-400">R$ 0,00</span>
+                        <p class="text-xs text-slate-500 mt-2">Cálculo: (GGR - Admin Fee) * Rev Share%</p>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+
+        <!-- Sessão 02: ROI CPA -->
+        <section class="calc-card rounded-2xl p-6 md:p-8 border border-slate-700">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-2 h-8 bg-blue-500 rounded-full"></div>
+                <h2 class="text-xl md:text-2xl font-semibold text-white">02. ROI CPA</h2>
+            </div>
+
+            <form id="form-cpa" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">GGR Current Cohort ($/R$)</label>
+                    <input type="number" id="cpa-ggr" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-500" placeholder="Ex: 5000">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">Investimento ($/R$)</label>
+                    <input type="number" id="cpa-invest" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-500" placeholder="Ex: 2000">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="md:col-span-2 flex flex-col items-end mt-4">
+                    <button type="button" onclick="calculateCPA()" class="w-full md:w-auto bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg shadow-blue-900/50">
+                        Calcular ROI
+                    </button>
+                    
+                    <div id="result-cpa" class="result-box w-full mt-6 p-4 bg-slate-900/50 border border-slate-700 rounded-lg text-center md:text-right">
+                        <p class="text-slate-400 text-sm mb-1">ROI CPA</p>
+                        <span id="val-cpa" class="text-3xl font-bold text-white">0%</span>
+                        <p class="text-xs text-slate-500 mt-2">Cálculo: GGR / Investimento</p>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+
+        <!-- Sessão 03: ROI Híbrido -->
+        <section class="calc-card rounded-2xl p-6 md:p-8 border border-slate-700">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-2 h-8 bg-indigo-500 rounded-full"></div>
+                <h2 class="text-xl md:text-2xl font-semibold text-white">03. ROI Híbrido</h2>
+            </div>
+
+            <form id="form-hybrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">GGR Current Cohort ($/R$)</label>
+                    <input type="number" id="hyb-ggr" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-500" placeholder="Ex: -5629.19">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">Rev Share (%)</label>
+                    <input type="number" id="hyb-revshare" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-500" placeholder="Ex: 30">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-300">Investimento ($/R$)</label>
+                    <input type="number" id="hyb-invest" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-500" placeholder="Ex: 112230">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-400 flex justify-between">
+                        Fator de Ajuste
+                        <span class="text-xs bg-slate-700 px-2 py-0.5 rounded text-slate-300">Padrão: 0.65</span>
+                    </label>
+                    <input type="number" id="hyb-factor" value="0.65" step="0.01" class="input-field w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-500">
+                    <span class="error-msg">Campo obrigatório</span>
+                </div>
+
+                <div class="md:col-span-2 flex flex-col items-end mt-4">
+                    <button type="button" onclick="calculateHybrid()" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg shadow-indigo-900/50">
+                        Calcular ROI Híbrido
+                    </button>
+                    
+                    <div id="result-hybrid" class="result-box w-full mt-6 p-4 bg-slate-900/50 border border-slate-700 rounded-lg text-center md:text-right">
+                        <p class="text-slate-400 text-sm mb-1">ROI Híbrido Estimado</p>
+                        <span id="val-hybrid" class="text-3xl font-bold text-white">0%</span>
+                        <p class="text-xs text-slate-500 mt-2">Fórmula: (GGR * (1 - (Fator * RevShare))) / Investimento</p>
+                    </div>
+                </div>
+            </form>
+        </section>
+        
+        <footer class="text-center text-slate-600 text-sm mt-12 mb-8">
+            &copy; 2024 iGaming Metrics Tool
+        </footer>
+
+    </div>
+
+    <script>
+        // Formatter for Currency
+        const formatCurrency = (value) => {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        };
+
+        // Formatter for Percent
+        const formatPercent = (value) => {
+            return new Intl.NumberFormat('pt-BR', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value / 100); // Input is raw percentage (e.g., 50) but formatter expects 0.5
+        };
+
+        // Helper: Validate Fields
+        function validateFields(ids) {
+            let isValid = true;
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el.value || el.value === "") {
+                    el.classList.add('input-error');
+                    isValid = false;
+                } else {
+                    el.classList.remove('input-error');
+                }
+            });
+            return isValid;
+        }
+
+        // Listener to remove error on input
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', function() {
+                if(this.value) this.classList.remove('input-error');
+            });
+        });
+
+        // 1. Calculo Revenue Share
+        function calculateRevShare() {
+            const ids = ['rs-percent', 'rs-admin-fee', 'rs-ggr'];
+            if (!validateFields(ids)) return;
+
+            const revSharePct = parseFloat(document.getElementById('rs-percent').value) / 100;
+            const adminFeePct = parseFloat(document.getElementById('rs-admin-fee').value) / 100;
+            const ggr = parseFloat(document.getElementById('rs-ggr').value);
+
+            // Logica: (GGR - AdminFee) * RevShare
+            const adminFeeAmount = ggr * adminFeePct;
+            const netGGR = ggr - adminFeeAmount;
+            const commission = netGGR * revSharePct;
+
+            const resultBox = document.getElementById('result-revshare');
+            const resultVal = document.getElementById('val-revshare');
+            
+            resultVal.innerText = formatCurrency(commission);
+            resultBox.classList.add('show');
+        }
+
+        // 2. Calculo ROI CPA
+        function calculateCPA() {
+            const ids = ['cpa-ggr', 'cpa-invest'];
+            if (!validateFields(ids)) return;
+
+            const ggr = parseFloat(document.getElementById('cpa-ggr').value);
+            const invest = parseFloat(document.getElementById('cpa-invest').value);
+
+            if (invest === 0) {
+                alert("Investimento não pode ser zero.");
+                return;
+            }
+
+            // Logica: GGR / Investimento
+            // O usuario pediu o resultado em %. Então é (GGR / Invest) * 100? Ou (Lucro / Invest)?
+            // Pedido: "GGR current cohort dividido pelo investimento."
+            const roi = (ggr / invest); 
+
+            const resultBox = document.getElementById('result-cpa');
+            const resultVal = document.getElementById('val-cpa');
+            
+            resultVal.innerText = (roi * 100).toFixed(2) + '%';
+            
+            // Cor dinamica para ROI positivo/negativo
+            if(roi >= 1) resultVal.className = "text-3xl font-bold text-emerald-400"; // > 100%
+            else resultVal.className = "text-3xl font-bold text-red-400";
+
+            resultBox.classList.add('show');
+        }
+
+        // 3. Calculo ROI Híbrido
+        function calculateHybrid() {
+            const ids = ['hyb-ggr', 'hyb-revshare', 'hyb-invest', 'hyb-factor'];
+            if (!validateFields(ids)) return;
+
+            const ggr = parseFloat(document.getElementById('hyb-ggr').value);
+            const revSharePct = parseFloat(document.getElementById('hyb-revshare').value) / 100; // ex 0.30
+            const invest = parseFloat(document.getElementById('hyb-invest').value);
+            const factor = parseFloat(document.getElementById('hyb-factor').value); // ex 0.65
+
+            if (invest === 0) {
+                alert("Investimento não pode ser zero.");
+                return;
+            }
+
+            // Logica baseada no Excel do usuário: =(-5629,19*(1-0,65*30%))/112230
+            // Formula: (GGR * (1 - (Factor * RevShare))) / Investment
+            
+            const multiplier = 1 - (factor * revSharePct);
+            const numerator = ggr * multiplier;
+            const roi = numerator / invest;
+
+            const resultBox = document.getElementById('result-hybrid');
+            const resultVal = document.getElementById('val-hybrid');
+            
+            resultVal.innerText = (roi * 100).toFixed(2) + '%';
+
+            // Cor dinamica
+            // Nota: Se o GGR for negativo (como no exemplo do user), o ROI será negativo.
+            if(roi > 0) resultVal.className = "text-3xl font-bold text-emerald-400";
+            else resultVal.className = "text-3xl font-bold text-red-400";
+
+            resultBox.classList.add('show');
+        }
+
+    </script>
+</body>
+</html>
